@@ -3,10 +3,11 @@ from huggingface_hub import InferenceClient
 from dotenv import load_dotenv
 from app.services.embedding_service import retrieve
 from pathlib import Path
+from typing import Generator
 
 load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent.parent / ".env")
 
-def get_answer(query: str)-> str:
+def get_answer(query: str)-> Generator:
     client=InferenceClient(
         model="Qwen/Qwen2.5-7B-Instruct",
         provider="featherless-ai",
@@ -22,6 +23,9 @@ def get_answer(query: str)-> str:
     Question: {query}
     """
     messages=[{"role":"user","content":prompt}]
-    result=client.chat_completion(messages=messages)
-    return result.choices[0].message.content
+    result=client.chat_completion(messages=messages, stream=True)
+    for chunk in result:
+        token= chunk.choices[0].delta.content
+        if token:
+            yield token
     
